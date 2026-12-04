@@ -1,0 +1,1 @@
+Obsidian Prism (黑曜棱镜) 1:1 native optical UI & motion suite for DeepSeek Harness — Daylight Crystal & Warm Alabaster light themes, Obsidian/Warm dark themes, WebGL2 horizon aurora & crystal prism bar, 4-tier damped-spring physics, 24-node shallow-water context vial, 4 pixel companions, native starfield effort slider, and 2D periodic model picker.

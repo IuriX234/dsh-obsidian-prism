@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="op-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141926"/>
+      <stop offset="100%" stop-color="#090B11"/>
+    </linearGradient>
+    <linearGradient id="op-facet-l" x1="14" y1="12" x2="34" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.96"/>
+      <stop offset="55%" stop-color="#60A5FA" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#2563EB" stop-opacity="0.72"/>
+    </linearGradient>
+    <linearGradient id="op-facet-r" x1="32" y1="12" x2="52" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C4B5FD" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#9B72CB" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#3186FF" stop-opacity="0.78"/>
+    </linearGradient>
+    <linearGradient id="op-beam" x1="36" y1="30" x2="59" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5CC6FC"/>
+      <stop offset="35%" stop-color="#9B72CB"/>
+      <stop offset="70%" stop-color="#EA4335"/>
+      <stop offset="100%" stop-color="#FBBC04"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="15" fill="url(#op-bg)" stroke="#60A5FA" stroke-opacity="0.34" stroke-width="1.4"/>
+  <path d="M8 31 L22 33" stroke="#E0F2FE" stroke-width="2" stroke-linecap="round" stroke-opacity="0.82"/>
+  <path d="M40 29 L56 24 M41 33 L57 33 M40 37 L56 43" stroke="url(#op-beam)" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="32,12 15,46 32,46" fill="url(#op-facet-l)"/>
+  <polygon points="32,12 49,46 32,46" fill="url(#op-facet-r)"/>
+  <polygon points="32,12 15,46 49,46" fill="none" stroke="#FFFFFF" stroke-opacity="0.58" stroke-width="1.3" stroke-linejoin="round"/>
+  <line x1="32" y1="12" x2="32" y2="46" stroke="#FFFFFF" stroke-opacity="0.48" stroke-width="1"/>
+</svg>

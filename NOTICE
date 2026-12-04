@@ -1,0 +1,12 @@
+Obsidian Prism for DeepSeek Harness (dsh-obsidian-prism)
+Copyright (c) 2026 IuriX234
+
+This software is licensed under the GNU General Public License v3.0 (GPL-3.0-only).
+It incorporates and adapts open-source visual and physics engines from:
+  - RMvdesi/obsidian-prism (GPL-3.0-only) — https://github.com/RMvdesi/obsidian-prism
+  - 0DNANCY/agy-claude-style (MIT) — https://github.com/0DNANCY/agy-claude-style
+  - wp3171216237/dsh-TUI (MIT) — https://github.com/wp3171216237/dsh-TUI
+  - Microqian2th/dsh-codex-effort-slider (MIT) — design reference for starfield detent slider
+
+This is an independent open-source community plugin and is not affiliated with or
+endorsed by DeepSeek, Google LLC, Anthropic, or OpenAI.

@@ -1,0 +1,87 @@
+{
+  "name": "dsh-obsidian-prism",
+  "version": "1.0.0",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "description": "Obsidian Prism (黑曜棱镜) for DeepSeek Harness (DSH) — 1:1 native optical UI & motion suite featuring Daylight Crystal & Warm Alabaster light themes, Obsidian/Warm dark themes, WebGL2 horizon aurora & crystal prism bar, 4-tier damped-spring physics, 24-node shallow-water context vial, 4 pixel companions, native starfield effort slider, and 2D periodic model picker.",
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "dsh-theme",
+    "obsidian-prism",
+    "daylight-crystal",
+    "optical-ui",
+    "webgl2",
+    "theme"
+  ],
+  "author": "IuriX234",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IuriX234/dsh-obsidian-prism.git"
+  },
+  "homepage": "https://github.com/IuriX234/dsh-obsidian-prism#readme",
+  "bugs": {
+    "url": "https://github.com/IuriX234/dsh-obsidian-prism/issues"
+  },
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./locale/en.json": "./locale/en.json",
+    "./locale/zh.json": "./locale/zh.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale/",
+    "docs/",
+    "src/",
+    "vendor/",
+    "scripts/",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build-client.mjs",
+    "test": "node --test test/plugin.test.mjs",
+    "check": "node --check index.js && node --check client.js"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/schemastery": "~3.19.0"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "icon": "./icon.svg",
+      "locales": {
+        "en": "./locale/en.json",
+        "zh": "./locale/zh.json"
+      },
+      "detail": {
+        "en": "./docs/DETAIL.md",
+        "zh": "./docs/DETAIL.zh.md"
+      }
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-model-selection"
+      ]
+    }
+  }
+}
