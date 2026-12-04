@@ -10648,6 +10648,28 @@ body[data-op-wallpaper="1"] [data-sidebar-scrollport] {
 `);
   }
 
+  // Soften DSH active composerSeat opaque band when bottom conversation aura or wallpaper is active
+  if (cfg.convAura !== 'off' || wallpaperActive) {
+    parts.push(`
+[data-composer-seat] {
+  background: linear-gradient(
+    180deg,
+    transparent 0px,
+    color-mix(in srgb, var(--dsw-alias-bg-base) ${wallpaperActive ? '34%' : '76%'}, transparent) 40px
+  ) !important;
+}
+`);
+  }
+
+  // Hide DSH's redundant built-in ContextMeter when our Physical Water Vial is active in the composer dock
+  if (cfg.telemetryVial) {
+    parts.push(`
+[data-composer-dock]:has([data-composer-stat="context-vial"]) > span[style*="--dsh-context-"] {
+  display: none !important;
+}
+`);
+  }
+
   // Composer & Card Optical Facets
   if (cfg.composerRestyle) {
     parts.push(`
@@ -10907,15 +10929,15 @@ const CHROME_CSS = `
 /* ─── Crystal Prism Bar & Composer Rim Overlays ─── */
 .op-crystal-bar-cv {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  top: 0;
-  height: 3px;
-  width: calc(100% - 24px);
+  left: 22px;
+  right: 22px;
+  top: -1px;
+  height: 6px;
+  width: calc(100% - 44px);
   border-radius: 999px;
   pointer-events: none;
   z-index: 4;
-  opacity: calc(0.92 * var(--ag-ambient-mul, 1));
+  opacity: calc(0.95 * var(--ag-ambient-mul, 1));
 }
 .op-composer-rim-cv {
   position: absolute;
@@ -10927,7 +10949,7 @@ const CHROME_CSS = `
   z-index: 3;
 }
 
-/* ─── Hero & Conversation Backdrop Stage ─── */
+/* ─── Hero & Conversation Backdrop Stage (Obeys DSH ConversationRoot stacking contract) ─── */
 .op-hero-wrap {
   position: relative;
   display: flex;
@@ -10935,6 +10957,8 @@ const CHROME_CSS = `
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
+}
+.op-hero-wrap[data-hero="1"] {
   isolation: isolate;
 }
 .op-hero-backdrop {
@@ -10982,27 +11006,129 @@ const CHROME_CSS = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 16px;
+  border-radius: 12px;
   transition: transform 0.22s cubic-bezier(.16,1,.3,1);
-  filter: drop-shadow(0 6px 18px color-mix(in srgb, var(--op-primary, #2563EB) 28%, transparent));
+  filter: drop-shadow(0 5px 14px color-mix(in srgb, var(--op-primary, #2563EB) 26%, transparent));
   cursor: default;
 }
 .op-hero-mark:hover {
-  transform: perspective(260px) rotateX(8deg) rotateY(-10deg) scale(1.05);
+  transform: perspective(260px) rotateX(8deg) rotateY(-10deg) scale(1.06);
 }
 
-/* ─── Pixel Mascot Stage Above Composer ─── */
+/* ─── Pixel Mascot Stage Above DSH Composer (1:1 Obsidian Prism Rig Geometry) ─── */
 .op-mascot-stage {
   position: relative;
-  width: 100%;
-  height: 44px;
-  margin-bottom: -8px;
+  box-sizing: border-box;
+  width: calc(100% - 2 * var(--dsh-composer-side-clearance, 16px));
+  max-width: var(--dsh-composer-card-max-width, 712px);
+  height: 46px;
+  margin: 0 auto -9px;
   overflow: visible;
   pointer-events: none;
-  z-index: 5;
+  user-select: none;
+  z-index: 22;
 }
-.op-mascot-stage > * {
+[data-content-phase="hero"] .op-mascot-stage,
+[data-phase="hero"] .op-mascot-stage {
+  height: 42px;
+  margin-bottom: -11px;
+}
+.op-mascot-stage .ag-v2-mascot-actor {
+  position: absolute;
+  inset: auto auto 0 0;
+  width: 96px;
+  height: 84px;
   pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  transition: transform 0.22s cubic-bezier(.22, 1, .36, 1);
+  outline: 0;
+}
+.op-mascot-stage .ag-v2-mascot-actor:focus,
+.op-mascot-stage .ag-v2-mascot-actor:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+.op-mascot-stage .ag-v2-mascot-actor::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 44px;
+  height: 8px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.16) 58%, transparent);
+  pointer-events: none;
+  z-index: 0;
+}
+body:not([data-ds-dark-theme]) .op-mascot-stage .ag-v2-mascot-actor::after {
+  background: radial-gradient(50% 50% at 50% 50%, rgba(15, 23, 42, 0.20), rgba(15, 23, 42, 0.08) 58%, transparent);
+}
+.op-mascot-stage .ag-v2-mascot-actor:active,
+.op-mascot-stage .ag-v2-mascot-actor[data-direct="1"] {
+  transition: none !important;
+  will-change: transform;
+}
+.op-mascot-stage .ag-v2-mascot-actor:active,
+.op-mascot-stage .ag-v2-mascot-actor[data-dragging="1"] {
+  cursor: grabbing !important;
+}
+.op-mascot-stage .ag-v2-mascot-canvas {
+  position: relative;
+  z-index: 1;
+  width: 96px;
+  height: 84px;
+  display: block;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.op-mascot-stage .ag-v2-mini-pile {
+  position: absolute;
+  left: 16px;
+  bottom: 2px;
+  height: 32px;
+  display: none;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 20;
+}
+.op-mascot-stage .ag-v2-mini-crab-canvas {
+  position: absolute;
+  inset: auto auto 0 0;
+  width: 40px;
+  height: 32px;
+  image-rendering: pixelated;
+  pointer-events: auto;
+  transition: transform 0.1s linear;
+}
+.op-mascot-stage .ag-v2-mini-crab-canvas[data-direct="1"] {
+  transition: none !important;
+  will-change: transform;
+}
+.op-mascot-stage .ag-v2-chroma-fx {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 42;
+  image-rendering: pixelated;
+}
+.op-mascot-stage .ag-v2-habitat-prop {
+  bottom: 3px !important;
+}
+.op-mascot-stage[data-ag-mascot-peek="1"] {
+  z-index: 4 !important;
+  pointer-events: none !important;
+  clip-path: inset(-48px -24px 6px -24px);
+}
+.op-mascot-stage[data-ag-mascot-peek="1"] .ag-v2-mascot-actor,
+.op-mascot-stage[data-ag-mascot-peek="1"] .ag-v2-mini-crab-canvas {
+  pointer-events: none !important;
+  cursor: default !important;
+}
+.op-mascot-stage[data-ag-mascot-peek="1"] .ag-v2-mascot-actor::after {
+  opacity: 0 !important;
 }
 
 /* ─── Model Brand Crystal Star Glyphs ─── */
@@ -11169,13 +11295,15 @@ body:not([data-ds-dark-theme]) .op-model-glyph[data-brand="deepseek"] { color: #
 .op-effort-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 8px;
+  flex: none;
+  white-space: nowrap;
+  gap: 5px;
+  height: 26px;
+  padding: 0 4px;
   border-radius: 999px;
   border: 1px solid var(--dsw-alias-border-l1);
   background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 72%, transparent);
-  font-size: 11.5px;
+  font-size: 11px;
   user-select: none;
 }
 .op-effort-track {
@@ -11227,8 +11355,9 @@ body:not([data-ds-dark-theme]) .op-model-glyph[data-brand="deepseek"] { color: #
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  flex: none;
+  width: 26px;
+  height: 26px;
   border-radius: 8px;
   border: 1px solid var(--dsw-alias-border-l1);
   background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 72%, transparent);
@@ -11988,6 +12117,11 @@ function startSmoothCaretController() {
     const el = document.activeElement;
     const inComposer = el && el.closest?.('[data-composer-card]');
     if (!inComposer) { hide(); return; }
+    // Respect DSH Lexical IME composition and selected command chips
+    if (el.hasAttribute?.('data-composer-composing') || el.hasAttribute?.('data-composer-chip-selected')) {
+      hide();
+      return;
+    }
     const isTa = el.tagName === 'TEXTAREA';
     const isCe = el.getAttribute?.('contenteditable') === 'true';
     if (!isTa && !isCe) { hide(); return; }
@@ -12556,10 +12690,11 @@ function createNativeEffortSlider(ctx, runtime) {
     React.useEffect(() => {
       if (!snap.settings.enabled || !snap.settings.effortSlider) return;
       const dir = runtime.getModelDirectory(sessionId);
-      if (dir && dirState?.status === 'idle') {
+      const emptyGroups = !dirState?.groups || dirState.groups.length === 0;
+      if (dir && emptyGroups && dirState?.status !== 'loading') {
         try { dir.load?.().catch(() => {}); } catch { /* ignore */ }
       }
-    }, [sessionId, snap.settings.enabled, snap.settings.effortSlider, dirState?.status]);
+    }, [sessionId, snap.settings.enabled, snap.settings.effortSlider, dirState?.status, dirState?.groups?.length]);
 
     if (!snap.settings.enabled || !snap.settings.effortSlider) return null;
 
@@ -13079,7 +13214,7 @@ function createBackdropStage(runtime) {
 
     return h(
       'div',
-      { className: 'op-hero-wrap' },
+      { className: 'op-hero-wrap', 'data-hero': hero ? '1' : '0' },
       wantCanvas
         ? h(
             'div',
@@ -13155,6 +13290,8 @@ function createMascotDockStage(runtime) {
         streaming: running,
         reducedMotion: snap.settings.motionLevel === 'off',
         mascot: mascotSpec,
+        leftReserveWidth: 18,
+        rightReserveWidth: 18,
       });
       instRef.current = inst;
       try {
@@ -13163,6 +13300,8 @@ function createMascotDockStage(runtime) {
           streaming: running,
           mascot: mascotSpec,
           reducedMotion: snap.settings.motionLevel === 'off',
+          leftReserveWidth: 18,
+          rightReserveWidth: 18,
         });
       } catch { /* ignore */ }
 
@@ -13176,8 +13315,30 @@ function createMascotDockStage(runtime) {
         } catch { /* ignore */ }
       });
 
+      // Auto-yield into peek mode whenever any DSH popup menu / listbox opens so mascots never block clicks
+      let lastYield = 'none';
+      const syncMenuYield = () => {
+        const hasOpenMenu = Boolean(document.querySelector('[role="menu"], [role="listbox"], .op-modal-backdrop'));
+        const nextYield = hasOpenMenu ? 'peek' : 'none';
+        if (nextYield === lastYield) return;
+        lastYield = nextYield;
+        try { inst?.setState?.({ yieldMode: nextYield }); } catch { /* ignore */ }
+      };
+      const mo = new MutationObserver(syncMenuYield);
+      mo.observe(document.body, { childList: true, subtree: true });
+
+      // React gently when typing in DSH's composer
+      const onComposerInput = (e) => {
+        if (!e.target?.closest?.('[data-composer-card]')) return;
+        const txt = typeof e.target.value === 'string' ? e.target.value : (e.target.textContent || '');
+        try { inst?.onUserType?.(txt); } catch { /* ignore */ }
+      };
+      document.addEventListener('input', onComposerInput, true);
+
       return () => {
         unsubRim();
+        mo.disconnect();
+        document.removeEventListener('input', onComposerInput, true);
         try { inst?.dispose?.(); } catch { /* ignore */ }
         instRef.current = null;
         while (el.firstChild) el.removeChild(el.firstChild);
@@ -13191,12 +13352,14 @@ function createMascotDockStage(runtime) {
           streaming: running,
           mascot: mascotSpec,
           reducedMotion: snap.settings.motionLevel === 'off',
+          leftReserveWidth: 18,
+          rightReserveWidth: 18,
         });
       } catch { /* ignore */ }
     }, [running, camp, mascotSpec, snap.settings.motionLevel]);
 
     if (!active) return null;
-    return h('div', { ref: stageRef, className: 'op-mascot-stage', 'data-op-mascot': mascotSpec });
+    return h('div', { ref: stageRef, className: 'op-mascot-stage ag-cs-dual-stage', 'data-op-mascot': mascotSpec });
   };
 }
 

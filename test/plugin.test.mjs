@@ -243,6 +243,13 @@ test('built client.js: loads in mock DSH ModuleLoader, registers all slots, vali
   assert.match(themeOverrides.at(-1).tokens['--dsw-alias-bg-base'].light, /^rgba\(/);
   assert.equal(bodyAttrs.get('data-op-wallpaper'), '1');
 
+  // Verify critical DSH adaptation CSS rules exist in chrome/runtime stylesheets
+  const allCss = createdStyles.map((s) => s.textContent).join('\n');
+  assert.match(allCss, /\.op-mascot-stage \.ag-v2-mascot-actor\s*\{[^}]*position:\s*absolute/s, 'Mascot actors must be absolutely positioned inside stage');
+  assert.match(allCss, /--dsh-composer-card-max-width/, 'Mascot stage width must align with DSH composer card width');
+  assert.match(allCss, /\[data-composer-dock\]:has\(\[data-composer-stat="context-vial"\]\)/, 'Duplicate DSH ContextMeter must be hidden when Physical Water Vial is active');
+  assert.match(allCss, /\.op-hero-wrap\[data-hero="1"\]\s*\{\s*isolation:\s*isolate;/, 'Hero stacking isolation must be scoped to hero phase only');
+
   // Verify clean teardown removes all styles, root attrs, and theme overrides
   for (const cleanup of effects) cleanup();
   assert.equal(overrideDisposed, true, 'Theme overrides must be disposed on teardown');

@@ -183,7 +183,7 @@ function createBackdropStage(runtime) {
 
     return h(
       'div',
-      { className: 'op-hero-wrap' },
+      { className: 'op-hero-wrap', 'data-hero': hero ? '1' : '0' },
       wantCanvas
         ? h(
             'div',
@@ -259,6 +259,8 @@ function createMascotDockStage(runtime) {
         streaming: running,
         reducedMotion: snap.settings.motionLevel === 'off',
         mascot: mascotSpec,
+        leftReserveWidth: 18,
+        rightReserveWidth: 18,
       });
       instRef.current = inst;
       try {
@@ -267,6 +269,8 @@ function createMascotDockStage(runtime) {
           streaming: running,
           mascot: mascotSpec,
           reducedMotion: snap.settings.motionLevel === 'off',
+          leftReserveWidth: 18,
+          rightReserveWidth: 18,
         });
       } catch { /* ignore */ }
 
@@ -280,8 +284,30 @@ function createMascotDockStage(runtime) {
         } catch { /* ignore */ }
       });
 
+      // Auto-yield into peek mode whenever any DSH popup menu / listbox opens so mascots never block clicks
+      let lastYield = 'none';
+      const syncMenuYield = () => {
+        const hasOpenMenu = Boolean(document.querySelector('[role="menu"], [role="listbox"], .op-modal-backdrop'));
+        const nextYield = hasOpenMenu ? 'peek' : 'none';
+        if (nextYield === lastYield) return;
+        lastYield = nextYield;
+        try { inst?.setState?.({ yieldMode: nextYield }); } catch { /* ignore */ }
+      };
+      const mo = new MutationObserver(syncMenuYield);
+      mo.observe(document.body, { childList: true, subtree: true });
+
+      // React gently when typing in DSH's composer
+      const onComposerInput = (e) => {
+        if (!e.target?.closest?.('[data-composer-card]')) return;
+        const txt = typeof e.target.value === 'string' ? e.target.value : (e.target.textContent || '');
+        try { inst?.onUserType?.(txt); } catch { /* ignore */ }
+      };
+      document.addEventListener('input', onComposerInput, true);
+
       return () => {
         unsubRim();
+        mo.disconnect();
+        document.removeEventListener('input', onComposerInput, true);
         try { inst?.dispose?.(); } catch { /* ignore */ }
         instRef.current = null;
         while (el.firstChild) el.removeChild(el.firstChild);
@@ -295,12 +321,14 @@ function createMascotDockStage(runtime) {
           streaming: running,
           mascot: mascotSpec,
           reducedMotion: snap.settings.motionLevel === 'off',
+          leftReserveWidth: 18,
+          rightReserveWidth: 18,
         });
       } catch { /* ignore */ }
     }, [running, camp, mascotSpec, snap.settings.motionLevel]);
 
     if (!active) return null;
-    return h('div', { ref: stageRef, className: 'op-mascot-stage', 'data-op-mascot': mascotSpec });
+    return h('div', { ref: stageRef, className: 'op-mascot-stage ag-cs-dual-stage', 'data-op-mascot': mascotSpec });
   };
 }
 

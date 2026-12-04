@@ -59,10 +59,11 @@ function createNativeEffortSlider(ctx, runtime) {
     React.useEffect(() => {
       if (!snap.settings.enabled || !snap.settings.effortSlider) return;
       const dir = runtime.getModelDirectory(sessionId);
-      if (dir && dirState?.status === 'idle') {
+      const emptyGroups = !dirState?.groups || dirState.groups.length === 0;
+      if (dir && emptyGroups && dirState?.status !== 'loading') {
         try { dir.load?.().catch(() => {}); } catch { /* ignore */ }
       }
-    }, [sessionId, snap.settings.enabled, snap.settings.effortSlider, dirState?.status]);
+    }, [sessionId, snap.settings.enabled, snap.settings.effortSlider, dirState?.status, dirState?.groups?.length]);
 
     if (!snap.settings.enabled || !snap.settings.effortSlider) return null;
 

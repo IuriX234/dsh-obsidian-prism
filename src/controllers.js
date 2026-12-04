@@ -366,6 +366,11 @@ function startSmoothCaretController() {
     const el = document.activeElement;
     const inComposer = el && el.closest?.('[data-composer-card]');
     if (!inComposer) { hide(); return; }
+    // Respect DSH Lexical IME composition and selected command chips
+    if (el.hasAttribute?.('data-composer-composing') || el.hasAttribute?.('data-composer-chip-selected')) {
+      hide();
+      return;
+    }
     const isTa = el.tagName === 'TEXTAREA';
     const isCe = el.getAttribute?.('contenteditable') === 'true';
     if (!isTa && !isCe) { hide(); return; }
