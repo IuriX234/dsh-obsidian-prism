@@ -1,4 +1,4 @@
-// Pure DOM & Canvas micro-controllers with lazy vendor loading, FPS governance, and zero-leak teardown.
+// Pure DOM, Canvas & CSS.highlights micro-controllers with lazy vendor loading, FPS governance, and zero-leak teardown.
 
 function getFrameIntervalMs(targetFps, perfMode) {
   if (perfMode === 'performance') return 1000 / 45;
@@ -142,12 +142,14 @@ function startCrystalPrismBarController(runtime) {
   };
 }
 
-/* ─── Composer Card Pointer-Tracking Spectral Rim (also feeds Mascot rim-light) ─── */
+/* ─── High-DPI Pointer-Tracking Composer Prism Rim (feeds Mascot rim-light) ─── */
 function startComposerRimController(runtime) {
   if (typeof document === 'undefined' || typeof window === 'undefined') return () => {};
   let disposed = false;
   let px = -9999;
   let py = -9999;
+  let ptrActive = false;
+  let idleTimer = null;
   let raf = 0;
   let lastDraw = 0;
   const canvases = new WeakMap();
@@ -193,30 +195,48 @@ function startComposerRimController(runtime) {
       if (!ctx) return;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, rect.width + 2, rect.height + 2);
+      if (amb <= 0.01) return;
 
-      const lx = px - rect.left + 1;
-      const ly = py - rect.top + 1;
-      const dx = Math.max(0, Math.max(-lx, lx - rect.width));
-      const dy = Math.max(0, Math.max(-ly, ly - rect.height));
-      const dist = Math.hypot(dx, dy);
-      const prox = Math.max(0, 1 - dist / 220);
-      if (prox <= 0.01 || amb <= 0.01) return;
+      const focused = card.matches(':focus-within');
+      const running = snap.anyRunning;
+      let gx = rect.width * 0.5;
+      let gy = 0;
+      let prox = 0;
+
+      if (ptrActive) {
+        const lx = px - rect.left + 1;
+        const ly = py - rect.top + 1;
+        const dx = Math.max(0, Math.max(-lx, lx - rect.width));
+        const dy = Math.max(0, Math.max(-ly, ly - rect.height));
+        const dist = Math.hypot(dx, dy);
+        prox = Math.max(0, 1 - dist / 240);
+        gx = Math.max(0, Math.min(rect.width, lx));
+        gy = Math.max(0, Math.min(rect.height, ly));
+      } else if (running || focused) {
+        gx = rect.width * (0.5 + 0.36 * Math.sin(now * 0.0014));
+        gy = 0;
+        prox = running ? 0.85 : 0.42;
+      }
+
+      if (prox <= 0.01) return;
 
       const cs = getComputedStyle(card);
       const rad = parseFloat(cs.borderRadius) || 18;
-      const g = ctx.createRadialGradient(lx, ly, 4, lx, ly, 190);
+      const g = ctx.createRadialGradient(gx, gy, 4, gx, gy, 210);
       if (snap.dark) {
-        g.addColorStop(0, `rgba(147, 197, 253, ${(0.78 * prox * amb).toFixed(3)})`);
-        g.addColorStop(0.35, `rgba(167, 139, 250, ${(0.44 * prox * amb).toFixed(3)})`);
-        g.addColorStop(0.7, `rgba(56, 189, 248, ${(0.18 * prox * amb).toFixed(3)})`);
+        g.addColorStop(0, `rgba(255, 255, 255, ${(0.86 * prox * amb).toFixed(3)})`);
+        g.addColorStop(0.24, `rgba(92, 198, 252, ${(0.72 * prox * amb).toFixed(3)})`);
+        g.addColorStop(0.54, `rgba(167, 139, 250, ${(0.44 * prox * amb).toFixed(3)})`);
+        g.addColorStop(0.82, `rgba(234, 67, 53, ${(0.20 * prox * amb).toFixed(3)})`);
         g.addColorStop(1, 'rgba(0,0,0,0)');
       } else {
-        g.addColorStop(0, `rgba(37, 99, 235, ${(0.56 * prox * amb).toFixed(3)})`);
-        g.addColorStop(0.4, `rgba(124, 58, 237, ${(0.28 * prox * amb).toFixed(3)})`);
+        g.addColorStop(0, `rgba(37, 99, 235, ${(0.60 * prox * amb).toFixed(3)})`);
+        g.addColorStop(0.42, `rgba(124, 58, 237, ${(0.30 * prox * amb).toFixed(3)})`);
+        g.addColorStop(0.75, `rgba(2, 132, 199, ${(0.16 * prox * amb).toFixed(3)})`);
         g.addColorStop(1, 'rgba(37, 99, 235, 0)');
       }
       ctx.strokeStyle = g;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       if (typeof ctx.roundRect === 'function') {
         ctx.roundRect(1, 1, rect.width, rect.height, rad);
@@ -226,11 +246,14 @@ function startComposerRimController(runtime) {
       ctx.stroke();
 
       if (!primaryRim) {
-        primaryRim = { x: lx, y: ly, width: rect.width, proximity: prox, dark: snap.dark };
+        primaryRim = { x: gx, y: gy, width: rect.width, proximity: prox, dark: snap.dark };
       }
     });
 
     runtime.publishRimState(primaryRim);
+    if (snap.anyRunning && !document.hidden && cards.length > 0) {
+      schedule();
+    }
   };
 
   const schedule = () => {
@@ -240,66 +263,263 @@ function startComposerRimController(runtime) {
   const onMove = (e) => {
     px = e.clientX;
     py = e.clientY;
+    ptrActive = true;
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => { ptrActive = false; schedule(); }, 2200);
     schedule();
   };
   const onLeave = () => {
+    ptrActive = false;
     px = -9999;
     py = -9999;
     schedule();
   };
+  const onFocus = () => schedule();
+  const unsub = runtime.subscribe(() => schedule());
 
   window.addEventListener('pointermove', onMove, { passive: true });
   window.addEventListener('pointerleave', onLeave, { passive: true });
+  document.addEventListener('focusin', onFocus, { passive: true });
+  document.addEventListener('focusout', onFocus, { passive: true });
+  schedule();
+
   return () => {
     disposed = true;
+    unsub();
     if (raf) cancelAnimationFrame(raf);
+    if (idleTimer) clearTimeout(idleTimer);
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerleave', onLeave);
+    document.removeEventListener('focusin', onFocus);
+    document.removeEventListener('focusout', onFocus);
     document.querySelectorAll('.op-composer-rim-cv').forEach((n) => n.remove());
     runtime.publishRimState(null);
   };
 }
 
-/* ─── Conic Liftoff Shockwave on Submit ─── */
+/* ─── Conic Liftoff Shockwave + User Message Bubble Caustic Sweep ─── */
 function startLiftoffController(runtime) {
-  if (typeof document === 'undefined') return () => {};
-  const fire = (x, y) => {
-    runtime.triggerLiftoff();
+  if (typeof document === 'undefined' || typeof window === 'undefined') return () => {};
+  let disposed = false;
+  let veil = null;
+  let mo = null;
+  let lastBubble = null;
+  let lastSendAt = 0;
+  const timers = new Set();
+
+  const isReduced = () => {
+    const s = runtime.getSnapshot().settings;
+    if (s.motionLevel === 'off') return true;
+    if (s.ignoreReducedMotion) return false;
+    try { return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches); } catch { return false; }
+  };
+
+  const spawnRingAtCard = (card) => {
+    if (disposed || isReduced() || !card || !document.body) return;
+    const rect = card.getBoundingClientRect();
+    if (rect.width < 20 || rect.height < 12) return;
+    if (!veil || !veil.isConnected) {
+      veil = document.createElement('div');
+      veil.className = 'op-liftoff-veil';
+      veil.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(veil);
+    }
     const ring = document.createElement('div');
-    ring.className = 'op-liftoff-pulse';
-    ring.style.left = `${Math.round(x)}px`;
-    ring.style.top = `${Math.round(y)}px`;
-    document.body.appendChild(ring);
-    setTimeout(() => ring.remove(), 680);
+    ring.className = 'op-liftoff-ring';
+    ring.style.left = `${Math.round(rect.left + rect.width * 0.5)}px`;
+    ring.style.top = `${Math.round(rect.top + 8)}px`;
+    veil.appendChild(ring);
+    const tid = setTimeout(() => {
+      timers.delete(tid);
+      try { ring.remove(); } catch { /* ignore */ }
+    }, 580);
+    timers.add(tid);
+  };
+
+  const fireSend = (card) => {
+    lastSendAt = Date.now();
+    spawnRingAtCard(card);
+    runtime.triggerLiftoff();
   };
 
   const onClick = (e) => {
-    const btn = e.target?.closest?.('[data-composer-card] button[type="submit"], [data-composer-card] button[aria-label*="Send"], [data-composer-card] button[aria-label*="发送"]');
-    if (!btn || btn.disabled) return;
-    const r = btn.getBoundingClientRect();
-    fire(r.left + r.width / 2, r.top + r.height / 2);
+    const btn = e.target?.closest?.('[data-composer-card] button');
+    if (!btn || btn.disabled || btn.hasAttribute('aria-haspopup')) return;
+    if (btn.querySelector('svg[viewBox="0 0 16 16"] > rect')) return;
+    const card = btn.closest('[data-composer-card]');
+    if (card) fireSend(card);
   };
 
   const onKeyDown = (e) => {
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
     const card = e.target?.closest?.('[data-composer-card]');
-    if (!card) return;
-    const btn = card.querySelector('button[type="submit"], button[aria-label*="Send"], button[aria-label*="发送"]');
-    if (!btn || btn.disabled) return;
-    const r = btn.getBoundingClientRect();
-    fire(r.left + r.width / 2, r.top + r.height / 2);
+    if (!card || !e.target?.closest?.('[contenteditable="true"], textarea')) return;
+    const text = (e.target.textContent || e.target.value || '').trim();
+    if (text) fireSend(card);
   };
+
+  if (typeof MutationObserver === 'function' && document.body) {
+    mo = new MutationObserver(() => {
+      if (disposed || isReduced()) return;
+      if (Date.now() - lastSendAt > 2400) return;
+      const bubbles = document.querySelectorAll('[data-chat-flow-kind="user"] [data-message-bubble]');
+      const newest = bubbles.length > 0 ? bubbles[bubbles.length - 1] : null;
+      if (newest && newest !== lastBubble && !newest.hasAttribute('data-op-caustic')) {
+        lastBubble = newest;
+        newest.setAttribute('data-op-caustic', '1');
+        const tid = setTimeout(() => {
+          timers.delete(tid);
+          try { newest.removeAttribute('data-op-caustic'); } catch { /* ignore */ }
+        }, 950);
+        timers.add(tid);
+      }
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+  }
 
   document.addEventListener('click', onClick, true);
   document.addEventListener('keydown', onKeyDown, true);
   return () => {
+    disposed = true;
     document.removeEventListener('click', onClick, true);
     document.removeEventListener('keydown', onKeyDown, true);
-    document.querySelectorAll('.op-liftoff-pulse').forEach((n) => n.remove());
+    try { mo?.disconnect(); } catch { /* ignore */ }
+    for (const t of timers) clearTimeout(t);
+    timers.clear();
+    try { veil?.remove(); } catch { /* ignore */ }
   };
 }
 
-/* ─── Fluid Smooth Caret for DSH Composer Editor ─── */
+/* ─── Five-Stage Velvet Ink-Fade Streaming (Native CSS.highlights) ─── */
+function startVelvetStreamController(runtime) {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return () => {};
+  if (typeof CSS === 'undefined' || !CSS.highlights || typeof Highlight !== 'function') return () => {};
+
+  let disposed = false;
+  let mo = null;
+  let raf = 0;
+  let lastPaint = 0;
+  const STAGES = 5;
+  const DURATION_MS = 320;
+  const STEP_MS = 56;
+  const MAX_RANGES = 48;
+  const hlNames = [0, 1, 2, 3, 4].map((i) => `op-stream-f${i}`);
+  const buckets = hlNames.map(() => new Highlight());
+  const seenLen = new WeakMap();
+  const entries = [];
+
+  const isReduced = () => {
+    const s = runtime.getSnapshot().settings;
+    if (s.motionLevel === 'off') return true;
+    if (s.ignoreReducedMotion) return false;
+    try { return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches); } catch { return false; }
+  };
+
+  const clearAll = () => {
+    entries.length = 0;
+    for (let i = 0; i < STAGES; i++) {
+      buckets[i].clear();
+      try { CSS.highlights.delete(hlNames[i]); } catch { /* ignore */ }
+    }
+  };
+
+  const ensureRegistered = () => {
+    for (let i = 0; i < STAGES; i++) {
+      if (!CSS.highlights.has(hlNames[i])) CSS.highlights.set(hlNames[i], buckets[i]);
+    }
+  };
+
+  const scanTextNodes = () => {
+    const s = runtime.getSnapshot().settings;
+    if (!s.enabled || !s.velvetStream || isReduced()) {
+      clearAll();
+      return;
+    }
+    const proseSolid = s.rainbowMode === 'off' || s.rainbowMode === 'headings';
+    const roots = proseSolid
+      ? document.querySelectorAll('[data-chat-flow-kind="assistant-step"] [data-streaming="true"]')
+      : document.querySelectorAll('[data-chat-flow-kind="assistant-step"] [data-streaming="true"] [data-variant="think"]');
+    if (!roots || roots.length === 0) return;
+
+    const now = performance.now();
+    for (const root of roots) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (!node.data || !node.parentElement) continue;
+        if (node.parentElement.closest('pre, code, script, style, svg')) continue;
+        const len = node.data.length;
+        const prev = seenLen.get(node);
+        if (prev === undefined) {
+          seenLen.set(node, len);
+          if (len > 0 && entries.length < MAX_RANGES) entries.push({ node, start: 0, end: len, at: now });
+        } else if (len > prev) {
+          seenLen.set(node, len);
+          if (entries.length < MAX_RANGES) entries.push({ node, start: prev, end: len, at: now });
+        }
+      }
+    }
+  };
+
+  const tick = (now) => {
+    raf = 0;
+    if (disposed || document.hidden) return;
+    if (now - lastPaint < STEP_MS && entries.length > 0) {
+      raf = requestAnimationFrame(tick);
+      return;
+    }
+    lastPaint = now;
+    for (let i = 0; i < STAGES; i++) buckets[i].clear();
+    let writeIdx = 0;
+    for (let i = 0; i < entries.length; i++) {
+      const item = entries[i];
+      if (!item.node.isConnected) continue;
+      const age = now - item.at;
+      if (age >= DURATION_MS) continue;
+      const stage = Math.min(STAGES - 1, Math.floor((age / DURATION_MS) * STAGES));
+      const maxLen = item.node.data.length;
+      if (item.start >= maxLen) continue;
+      try {
+        const r = document.createRange();
+        r.setStart(item.node, item.start);
+        r.setEnd(item.node, Math.min(item.end, maxLen));
+        buckets[stage].add(r);
+        entries[writeIdx++] = item;
+      } catch { /* ignore */ }
+    }
+    entries.length = writeIdx;
+    if (writeIdx > 0) {
+      ensureRegistered();
+      raf = requestAnimationFrame(tick);
+    } else {
+      for (let i = 0; i < STAGES; i++) {
+        try { CSS.highlights.delete(hlNames[i]); } catch { /* ignore */ }
+      }
+    }
+  };
+
+  const schedule = () => {
+    if (disposed || raf) return;
+    scanTextNodes();
+    if (entries.length > 0) raf = requestAnimationFrame(tick);
+  };
+
+  if (typeof MutationObserver === 'function' && document.body) {
+    mo = new MutationObserver(() => schedule());
+    mo.observe(document.body, { childList: true, characterData: true, subtree: true });
+  }
+  const unsub = runtime.subscribe(() => schedule());
+
+  return () => {
+    disposed = true;
+    unsub();
+    if (raf) cancelAnimationFrame(raf);
+    try { mo?.disconnect(); } catch { /* ignore */ }
+    clearAll();
+  };
+}
+
+/* ─── Fluid Smooth Caret for DSH Composer Editor (IME & Command Chip Safe) ─── */
 function startSmoothCaretController() {
   if (typeof document === 'undefined' || typeof window === 'undefined') return () => {};
   const caret = document.createElement('div');
@@ -331,8 +551,7 @@ function startSmoothCaretController() {
     for (const p of props) mirrorDiv.style[p] = cs[p];
     mirrorDiv.style.width = `${ta.clientWidth}px`;
     const pos = ta.selectionEnd ?? 0;
-    const before = ta.value.slice(0, pos);
-    mirrorDiv.textContent = before;
+    mirrorDiv.textContent = ta.value.slice(0, pos);
     const span = document.createElement('span');
     span.textContent = ta.value.slice(pos, pos + 1) || '\u200b';
     mirrorDiv.appendChild(span);
@@ -349,14 +568,15 @@ function startSmoothCaretController() {
     const range = sel.getRangeAt(0).cloneRange();
     if (!el.contains(range.startContainer)) return null;
     const rects = range.getClientRects();
-    let r = rects.length > 0 ? rects[0] : range.getBoundingClientRect();
+    const r = rects.length > 0 ? rects[0] : range.getBoundingClientRect();
     if (!r || (r.width === 0 && r.height === 0)) {
       const box = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
-      const pl = parseFloat(cs.paddingLeft) || 0;
-      const pt = parseFloat(cs.paddingTop) || 0;
-      const lh = parseFloat(cs.lineHeight) || 20;
-      return { x: box.left + pl, y: box.top + pt, h: Math.max(15, Math.min(28, lh)) };
+      return {
+        x: box.left + (parseFloat(cs.paddingLeft) || 0),
+        y: box.top + (parseFloat(cs.paddingTop) || 0),
+        h: Math.max(15, Math.min(28, parseFloat(cs.lineHeight) || 20)),
+      };
     }
     return { x: r.left, y: r.top, h: Math.max(15, Math.min(28, r.height || 18)) };
   };
@@ -364,9 +584,7 @@ function startSmoothCaretController() {
   const update = (isTyping) => {
     raf = 0;
     const el = document.activeElement;
-    const inComposer = el && el.closest?.('[data-composer-card]');
-    if (!inComposer) { hide(); return; }
-    // Respect DSH Lexical IME composition and selected command chips
+    if (!el || !el.closest?.('[data-composer-card]')) { hide(); return; }
     if (el.hasAttribute?.('data-composer-composing') || el.hasAttribute?.('data-composer-chip-selected')) {
       hide();
       return;
@@ -378,7 +596,6 @@ function startSmoothCaretController() {
 
     const pt = isTa ? measureTextarea(el) : measureContentEditable(el);
     if (!pt) { hide(); return; }
-
     const bounds = el.getBoundingClientRect();
     if (pt.y < bounds.top - 4 || pt.y > bounds.bottom + 4) { hide(); return; }
 
@@ -445,88 +662,139 @@ function startMotionEngineController(runtime) {
   };
 }
 
-/* ─── Fluent Pointer Reveal on Sidebar & Buttons ─── */
+/* ─── Fluent Pointer-Follow Reveal Across Menus, Trees, Dockkit & Cards ─── */
 function startPointerReveal() {
   if (typeof document === 'undefined') return () => {};
-  const SEL = '[data-sidebar-scrollport] button, .op-tel-pill, .op-preset-card';
+  const SEL = [
+    '[role="menu"] [role="menuitem"]',
+    '[role="menu"] [role="menuitemradio"]',
+    '[role="menu"] [role="menuitemcheckbox"]',
+    '[role="listbox"] [role="option"]',
+    '[role="tree"] [role="treeitem"]',
+    '[data-sidebar-scrollport] nav button',
+    '[data-slot="sidebar.settings"] button',
+    '[data-dockkit-strip] [role="tab"]',
+    '[data-sidebar-right-guide-entry]',
+    '[data-files-row]',
+    '[data-files-navigator-row]',
+    '.op-preset-card',
+  ].join(', ');
+
   let current = null;
-  const onMove = (e) => {
-    const el = e.target?.closest?.(SEL) || null;
-    if (current && current !== el) {
-      current.removeAttribute('data-op-reveal-host');
+  const clearCurrent = () => {
+    if (current) {
+      current.removeAttribute('data-op-reveal');
+      current.style.removeProperty('--op-rx');
+      current.style.removeProperty('--op-ry');
       current = null;
     }
+  };
+  const onMove = (e) => {
+    const el = e.target?.closest?.(SEL) || null;
+    if (current && current !== el) clearCurrent();
     if (!el) return;
     const r = el.getBoundingClientRect();
     el.style.setProperty('--op-rx', `${Math.round(e.clientX - r.left)}px`);
     el.style.setProperty('--op-ry', `${Math.round(e.clientY - r.top)}px`);
     if (current !== el) {
-      el.setAttribute('data-op-reveal-host', '1');
+      el.setAttribute('data-op-reveal', '1');
       current = el;
     }
   };
-  const onLeave = () => {
-    if (current) {
-      current.removeAttribute('data-op-reveal-host');
-      current = null;
-    }
-  };
   document.addEventListener('pointermove', onMove, { passive: true });
-  document.addEventListener('pointerleave', onLeave, { passive: true });
+  document.addEventListener('pointerleave', clearCurrent, { passive: true });
   return () => {
     document.removeEventListener('pointermove', onMove);
-    document.removeEventListener('pointerleave', onLeave);
-    onLeave();
+    document.removeEventListener('pointerleave', clearCurrent);
+    clearCurrent();
   };
 }
 
-/* ─── Long Code Block Auto-Fold ─── */
+/* ─── Banner-Integrated Long Code Block Fold Pill (DSH-Native) ─── */
 function startCodeFoldController(runtime, t) {
-  if (typeof document === 'undefined') return () => {};
-  const LINE_THRESHOLD = 26;
-  const processed = new WeakSet();
+  if (typeof document === 'undefined' || typeof window === 'undefined') return () => {};
+  let disposed = false;
+  let mo = null;
+  let raf = 0;
+  const MIN_LINES = 28;
 
-  const scan = () => {
-    const pres = document.querySelectorAll('[data-chat-flow] pre');
-    pres.forEach((pre) => {
-      if (processed.has(pre)) return;
-      const text = pre.textContent || '';
-      const lines = text.split('\n').length;
-      if (lines <= LINE_THRESHOLD) return;
-      processed.add(pre);
-      pre.classList.add('op-code-folded');
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'op-code-fold-btn';
-      let folded = true;
-      const syncLabel = () => {
-        btn.textContent = folded
-          ? t('code.expand').replace('{n}', String(lines - 14))
-          : t('code.collapse');
-      };
-      syncLabel();
-      btn.addEventListener('click', () => {
-        folded = !folded;
-        pre.classList.toggle('op-code-folded', folded);
-        syncLabel();
-      });
-      pre.insertAdjacentElement('afterend', btn);
-    });
+  const syncAll = () => {
+    raf = 0;
+    if (disposed) return;
+    const s = runtime.getSnapshot().settings;
+    const active = s.enabled && s.codeFold;
+
+    const banners = document.querySelectorAll('[data-code-block-banner]');
+    for (const banner of banners) {
+      const wrap = banner.parentElement;
+      const content = wrap?.parentElement?.querySelector?.('[data-code-block-content]') || wrap?.querySelector?.('[data-code-block-content]');
+      const container = content?.parentElement;
+      const pre = content?.querySelector?.('pre');
+      const actions = banner.lastElementChild;
+      const existingBtn = banner.querySelector('.op-code-fold-btn');
+
+      if (!active || !container || !pre || !actions || banner.closest('[data-streaming="true"]')) {
+        if (existingBtn) existingBtn.remove();
+        if (container) container.removeAttribute('data-op-code-folded');
+        continue;
+      }
+
+      const lineNodes = pre.querySelectorAll('.line').length;
+      const lineCount = lineNodes > 0 ? lineNodes : (pre.textContent || '').split('\n').length;
+      if (lineCount < MIN_LINES) {
+        if (existingBtn) existingBtn.remove();
+        container.removeAttribute('data-op-code-folded');
+        continue;
+      }
+
+      const folded = container.getAttribute('data-op-code-folded') === '1';
+      const label = (folded ? t('code.expand') : t('code.fold')).replace('{n}', String(lineCount));
+
+      if (existingBtn) {
+        if (existingBtn.textContent !== label) existingBtn.textContent = label;
+        existingBtn.setAttribute('aria-expanded', String(!folded));
+      } else {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'op-code-fold-btn';
+        btn.textContent = label;
+        btn.setAttribute('aria-expanded', String(!folded));
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isNow = container.getAttribute('data-op-code-folded') === '1';
+          if (isNow) {
+            container.removeAttribute('data-op-code-folded');
+            btn.textContent = t('code.fold').replace('{n}', String(lineCount));
+            btn.setAttribute('aria-expanded', 'true');
+          } else {
+            container.setAttribute('data-op-code-folded', '1');
+            btn.textContent = t('code.expand').replace('{n}', String(lineCount));
+            btn.setAttribute('aria-expanded', 'false');
+          }
+        });
+        actions.insertBefore(btn, actions.firstChild);
+      }
+    }
   };
 
-  let timer = null;
   const schedule = () => {
-    if (timer) return;
-    timer = setTimeout(() => { timer = null; scan(); }, 240);
+    if (disposed || raf) return;
+    raf = requestAnimationFrame(syncAll);
   };
 
-  scan();
-  const mo = new MutationObserver(schedule);
-  mo.observe(document.body, { childList: true, subtree: true });
+  if (typeof MutationObserver === 'function' && document.body) {
+    mo = new MutationObserver(() => schedule());
+    mo.observe(document.body, { childList: true, subtree: true });
+  }
+  const unsub = runtime.subscribe(() => schedule());
+  schedule();
+
   return () => {
-    if (timer) clearTimeout(timer);
-    mo.disconnect();
-    document.querySelectorAll('.op-code-folded').forEach((n) => n.classList.remove('op-code-folded'));
-    document.querySelectorAll('.op-code-fold-btn').forEach((n) => n.remove());
+    disposed = true;
+    unsub();
+    if (raf) cancelAnimationFrame(raf);
+    try { mo?.disconnect(); } catch { /* ignore */ }
+    document.querySelectorAll('.op-code-fold-btn').forEach((b) => b.remove());
+    document.querySelectorAll('[data-op-code-folded]').forEach((el) => el.removeAttribute('data-op-code-folded'));
   };
 }

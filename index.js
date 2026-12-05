@@ -6,7 +6,7 @@ const BOOT_GLOBAL = '__DSH_OBSIDIAN_PRISM_BOOT__';
 
 export const Config = Schema.object({
   enabled: Schema.boolean().default(true).volatile(),
-  palette: Schema.union(['obsidian', 'warm', 'host']).default('obsidian').volatile(),
+  palette: Schema.union(['obsidian', 'warm', 'codexDusk', 'tokyoNight', 'catppuccinMocha', 'host']).default('obsidian').volatile(),
   lightPreset: Schema.union(['crystal', 'alabaster']).default('crystal').volatile(),
   darkAuraStyle: Schema.union(['prism', 'neon']).default('prism').volatile(),
   accentTone: Schema.union(['follow', 'cobalt', 'iris', 'amber', 'mono']).default('follow').volatile(),
@@ -19,6 +19,10 @@ export const Config = Schema.object({
   ignoreReducedMotion: Schema.boolean().default(false).volatile(),
   ambientIntensity: Schema.union(['0', '35', '70', '100']).default('100').volatile(),
 
+  frostedGlass: Schema.boolean().default(true).volatile(),
+  glassBlur: Schema.number().min(4).max(40).step(1).default(20).volatile(),
+  glassOpacity: Schema.number().min(40).max(96).step(2).default(82).volatile(),
+
   homeAurora: Schema.boolean().default(true).volatile(),
   homeRipple: Schema.boolean().default(true).volatile(),
   convAura: Schema.union(['off', 'subtle', 'balanced']).default('subtle').volatile(),
@@ -26,17 +30,30 @@ export const Config = Schema.object({
   composerRestyle: Schema.boolean().default(true).volatile(),
   composerRim: Schema.boolean().default(true).volatile(),
   spectralLiftoff: Schema.boolean().default(true).volatile(),
+  velvetStream: Schema.boolean().default(true).volatile(),
+  streamCursor: Schema.boolean().default(true).volatile(),
   smoothCaret: Schema.boolean().default(true).volatile(),
   sidebarRestyle: Schema.boolean().default(true).volatile(),
   sidebarCompact: Schema.boolean().default(false).volatile(),
+  codeGlow: Schema.boolean().default(true).volatile(),
   codeFold: Schema.boolean().default(true).volatile(),
+
   rainbowMode: Schema.union(['off', 'headings', 'static', 'flow']).default('off').volatile(),
+  rainbowVibrancy: Schema.union(['pastel', 'balanced', 'vivid']).default('balanced').volatile(),
+  rainbowStrength: Schema.number().min(20).max(100).step(5).default(55).volatile(),
+  textGlow: Schema.boolean().default(false).volatile(),
 
   telemetryVial: Schema.boolean().default(true).volatile(),
-  effortSlider: Schema.boolean().default(true).volatile(),
+  effortSliderMode: Schema.union(['menu', 'inline', 'off']).default('menu').volatile(),
   periodicPicker: Schema.boolean().default(true).volatile(),
   modelGlyphs: Schema.boolean().default(true).volatile(),
-  mascot: Schema.union(['quad', 'quad-minis', 'crab', 'minis', 'off']).default('quad').volatile(),
+
+  petStage: Schema.union(['aboveComposer', 'off']).default('aboveComposer').volatile(),
+  petClaude: Schema.boolean().default(true).volatile(),
+  petGemini: Schema.boolean().default(true).volatile(),
+  petCodex: Schema.boolean().default(true).volatile(),
+  petDeepSeek: Schema.boolean().default(true).volatile(),
+  petMiniPile: Schema.boolean().default(false).volatile(),
 
   chatFont: Schema.union(['default', 'system-sans', 'inter', 'harmony', 'noto-sans']).default('default').volatile(),
   codeFont: Schema.union(['default', 'jetbrains', 'cascadia', 'sfmono']).default('default').volatile(),
@@ -45,7 +62,7 @@ export const Config = Schema.object({
 });
 
 const ENUMS = {
-  palette: ['obsidian', 'warm', 'host'],
+  palette: ['obsidian', 'warm', 'codexDusk', 'tokyoNight', 'catppuccinMocha', 'host'],
   lightPreset: ['crystal', 'alabaster'],
   darkAuraStyle: ['prism', 'neon'],
   accentTone: ['follow', 'cobalt', 'iris', 'amber', 'mono'],
@@ -57,9 +74,17 @@ const ENUMS = {
   ambientIntensity: ['0', '35', '70', '100'],
   convAura: ['off', 'subtle', 'balanced'],
   rainbowMode: ['off', 'headings', 'static', 'flow'],
-  mascot: ['quad', 'quad-minis', 'crab', 'minis', 'off'],
+  rainbowVibrancy: ['pastel', 'balanced', 'vivid'],
+  effortSliderMode: ['menu', 'inline', 'off'],
+  petStage: ['aboveComposer', 'off'],
   chatFont: ['default', 'system-sans', 'inter', 'harmony', 'noto-sans'],
   codeFont: ['default', 'jetbrains', 'cascadia', 'sfmono'],
+};
+
+const RANGES = {
+  glassBlur: [4, 40, 1],
+  glassOpacity: [40, 96, 2],
+  rainbowStrength: [20, 100, 5],
 };
 
 const DEFAULTS = {
@@ -75,6 +100,9 @@ const DEFAULTS = {
   targetFps: '120',
   ignoreReducedMotion: false,
   ambientIntensity: '100',
+  frostedGlass: true,
+  glassBlur: 20,
+  glassOpacity: 82,
   homeAurora: true,
   homeRipple: true,
   convAura: 'subtle',
@@ -82,20 +110,39 @@ const DEFAULTS = {
   composerRestyle: true,
   composerRim: true,
   spectralLiftoff: true,
+  velvetStream: true,
+  streamCursor: true,
   smoothCaret: true,
   sidebarRestyle: true,
   sidebarCompact: false,
+  codeGlow: true,
   codeFold: true,
   rainbowMode: 'off',
+  rainbowVibrancy: 'balanced',
+  rainbowStrength: 55,
+  textGlow: false,
   telemetryVial: true,
-  effortSlider: true,
+  effortSliderMode: 'menu',
   periodicPicker: true,
   modelGlyphs: true,
-  mascot: 'quad',
+  petStage: 'aboveComposer',
+  petClaude: true,
+  petGemini: true,
+  petCodex: true,
+  petDeepSeek: true,
+  petMiniPile: false,
   chatFont: 'default',
   codeFont: 'default',
   codeLigatures: false,
   userCss: '',
+};
+
+const DARK_BOOT_BG = {
+  obsidian: '#0B0B0E',
+  warm: '#141413',
+  codexDusk: '#0E121B',
+  tokyoNight: '#141621',
+  catppuccinMocha: '#181825',
 };
 
 function readField(raw, key) {
@@ -112,6 +159,15 @@ export function sanitizeConfig(raw) {
       out[key] = typeof val === 'string' ? val.slice(0, 64 * 1024) : '';
     } else if (typeof fallback === 'boolean') {
       out[key] = val !== undefined ? Boolean(val) : fallback;
+    } else if (RANGES[key]) {
+      const [min, max, step] = RANGES[key];
+      const n = Number(val);
+      if (Number.isFinite(n)) {
+        const clamped = Math.min(max, Math.max(min, n));
+        out[key] = Math.min(max, Math.max(min, min + Math.round((clamped - min) / step) * step));
+      } else {
+        out[key] = fallback;
+      }
     } else if (ENUMS[key]) {
       const str = val !== undefined && val !== null ? String(val) : '';
       out[key] = ENUMS[key].includes(str) ? str : fallback;
@@ -132,7 +188,7 @@ function serializeBootLiteral(obj) {
 }
 
 function resolveBootColors(snap) {
-  const dark = snap.palette === 'warm' ? '#141413' : '#0B0B0E';
+  const dark = DARK_BOOT_BG[snap.palette] || '#0B0B0E';
   const light = snap.palette === 'warm' || snap.lightPreset === 'alabaster' ? '#F6F4EE' : '#F4F7FB';
   return { dark, light };
 }

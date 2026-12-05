@@ -1,4 +1,4 @@
-// PrismRuntime store & DSH Cordis client entry point.
+// PrismRuntime store & DSH Cordis client entry point (v2.0).
 
 function createStyleSlot(ctx, key) {
   if (typeof document === 'undefined' || !document.head) {
@@ -80,6 +80,7 @@ class PrismRuntime {
       crystalBar: null,
       composerRim: null,
       liftoff: null,
+      velvetStream: null,
       smoothCaret: null,
       motion: null,
       pointerReveal: null,
@@ -261,6 +262,7 @@ class PrismRuntime {
     this.syncController('crystalBar', s.enabled && s.crystalPrismBar && s.ambientIntensity !== '0', () => startCrystalPrismBarController(this));
     this.syncController('composerRim', s.enabled && s.composerRim && s.ambientIntensity !== '0', () => startComposerRimController(this));
     this.syncController('liftoff', s.enabled && s.spectralLiftoff, () => startLiftoffController(this));
+    this.syncController('velvetStream', s.enabled && s.velvetStream && s.motionLevel !== 'off', () => startVelvetStreamController(this));
     this.syncController('smoothCaret', s.enabled && s.smoothCaret && s.motionLevel !== 'off', () => startSmoothCaretController());
     this.syncController('motion', s.enabled && s.motionLevel !== 'off', () => startMotionEngineController(this));
     this.syncController('pointerReveal', s.enabled && s.composerRestyle, () => startPointerReveal());
@@ -377,9 +379,7 @@ class PrismRuntime {
     this.saveState = 'saving';
     this.publish();
     try {
-      const ok = typeof this.form.mutate === 'function'
-        ? await this.form.mutate(ops)
-        : false;
+      const ok = typeof this.form.mutate === 'function' ? await this.form.mutate(ops) : false;
       if (this.disposed) return;
       if (ok) {
         this.lastPersisted = target;
@@ -510,6 +510,63 @@ return {
       child.effect(() => runtime.attachModelDirectories(child.modelDirectories), 'obsidian-prism: modelDirectories');
     });
 
+    // Optional Codex Menu Starfield Effort Slider (MIT, Microqian2th/dsh-codex-effort-slider)
+    // Lazy-loaded when effortSliderMode === 'menu'; upgrades DSH's native Model Menu Effort row + model button prism ring.
+    let cachedCodexSlider = undefined;
+    const resolveCodexSlider = () => {
+      if (cachedCodexSlider !== undefined) return cachedCodexSlider;
+      const factory = loadVendor('codexEffort');
+      if (typeof factory !== 'function') {
+        cachedCodexSlider = null;
+        return null;
+      }
+      try {
+        const exp = factory(require);
+        cachedCodexSlider = typeof exp?.__internals?.CodexEffortSlider === 'function' ? exp.__internals.CodexEffortSlider : null;
+      } catch {
+        cachedCodexSlider = null;
+      }
+      return cachedCodexSlider;
+    };
+
+    ctx.effect(() => () => {
+      if (typeof document !== 'undefined') {
+        const tag = document.querySelector('style[data-plugin-css="dsh-codex-effort-slider"]');
+        if (tag) tag.remove();
+      }
+    }, 'obsidian-prism: codex effort stylesheet cleanup');
+
+    ctx.inject(['sessions', 'modelDirectories', 'remote', 'remote.session'], (effortCtx) => {
+      const slotsSvc = effortCtx.slots || ctx.slots;
+      if (!slotsSvc || typeof slotsSvc.inject !== 'function') return;
+      function GatedCodexEffortSlider(props) {
+        const snap = useStore(runtime);
+        const want = snap.settings.enabled && snap.settings.effortSliderMode === 'menu';
+        React.useEffect(() => {
+          if (!want && typeof document !== 'undefined') {
+            const tag = document.querySelector?.('style[data-plugin-css="dsh-codex-effort-slider"]');
+            if (tag) tag.remove();
+          }
+        }, [want]);
+        if (!want) return null;
+        const Comp = resolveCodexSlider();
+        if (!Comp) return null;
+        return h(Comp, Object.assign({}, props, { __ctx: effortCtx }));
+      }
+      slotsSvc.inject('conversation.input.right', () =>
+        slotsSvc.register(
+          {
+            name: 'conversation.input.right',
+            id: 'obsidian-prism-codex-effort-menu',
+            order: 40,
+            label: () => t('effort.label'),
+            inject: (sessionId) => ({ sessionId }),
+          },
+          GatedCodexEffortSlider
+        )
+      );
+    });
+
     const HeroBackdrop = createBackdropStage(runtime);
     const HeroPrismMark = createHeroPrismMark(runtime);
     const MascotDockStage = createMascotDockStage(runtime);
@@ -542,14 +599,14 @@ return {
       return () => { unsub(); if (disp) { try { disp(); } catch { /* ignore */ } } };
     });
 
-    // 3. Pixel Companions Stage above Composer
+    // 3. Pixel Companions Stage above Composer (order: 40 -> cleanly below TodoPanel order: 0 & QueueDock order: 20)
     ctx.slots.inject('conversation.input.dock', () =>
       ctx.slots.register({ name: 'conversation.input.dock', id: 'obsidian-prism-mascots', order: 40 }, MascotDockStage)
     );
 
-    // 4. Native Starfield Effort Slider + 2D Periodic Table Model Picker in Composer Right
+    // 4. Inline Effort Slider (optional mode) + 2D Periodic Table Model Picker (Alt+M)
     ctx.slots.inject('conversation.input.right', () => {
-      const d1 = ctx.slots.register({ name: 'conversation.input.right', id: 'obsidian-prism-effort', order: 38 }, NativeEffortSlider);
+      const d1 = ctx.slots.register({ name: 'conversation.input.right', id: 'obsidian-prism-effort-inline', order: 38 }, NativeEffortSlider);
       const d2 = ctx.slots.register({ name: 'conversation.input.right', id: 'obsidian-prism-periodic', order: 39 }, PeriodicModelPicker);
       return () => {
         try { d1?.(); } catch { /* ignore */ }

@@ -1,4 +1,5 @@
-// 100% Native DSH Starfield Reasoning Effort Slider wired directly to ctx.modelDirectories (zero DOM clicking).
+// Native Inline DSH Starfield Reasoning Effort Slider (active when effortSliderMode === 'inline').
+// Note: When effortSliderMode === 'menu' (default), main.js loads vendor/codex-effort-slider.js directly inside DSH's native Model Menu.
 
 function resolveActiveCatalogModel(dirState) {
   const cur = dirState?.current;
@@ -56,16 +57,18 @@ function createNativeEffortSlider(ctx, runtime) {
     const dirState = useModelDirectoryState(runtime, sessionId);
     const [busy, setBusy] = React.useState(false);
 
+    const activeMode = snap.settings.enabled && snap.settings.effortSliderMode === 'inline';
+
     React.useEffect(() => {
-      if (!snap.settings.enabled || !snap.settings.effortSlider) return;
+      if (!activeMode) return;
       const dir = runtime.getModelDirectory(sessionId);
       const emptyGroups = !dirState?.groups || dirState.groups.length === 0;
       if (dir && emptyGroups && dirState?.status !== 'loading') {
         try { dir.load?.().catch(() => {}); } catch { /* ignore */ }
       }
-    }, [sessionId, snap.settings.enabled, snap.settings.effortSlider, dirState?.status, dirState?.groups?.length]);
+    }, [sessionId, activeMode, dirState?.status, dirState?.groups?.length]);
 
-    if (!snap.settings.enabled || !snap.settings.effortSlider) return null;
+    if (!activeMode) return null;
 
     const resolved = resolveActiveCatalogModel(dirState);
     const efforts = normalizeEffortItems(resolved?.model);

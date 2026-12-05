@@ -75,6 +75,29 @@ function createSettingsSection(ctx, runtime) {
     );
   }
 
+  function SliderRow({ label, desc, value, min, max, step, unit, onChange }) {
+    return h(
+      'div',
+      { className: 'op-row' },
+      h('div', { className: 'op-row-copy' }, h('div', { className: 'op-row-label' }, label), desc ? h('div', { className: 'op-row-desc' }, desc) : null),
+      h(
+        'div',
+        { className: 'op-slider-wrap' },
+        h('input', {
+          type: 'range',
+          className: 'op-range',
+          min,
+          max,
+          step,
+          value,
+          'aria-label': label,
+          onChange: (e) => onChange(Number(e.target.value)),
+        }),
+        h('span', { className: 'op-val-badge' }, `${value}${unit || ''}`)
+      )
+    );
+  }
+
   return function ObsidianPrismSettings() {
     const snap = useStore(runtime);
     const s = snap.settings;
@@ -94,10 +117,23 @@ function createSettingsSection(ctx, runtime) {
 
     const pal = resolvePalettes(s);
     const activePal = snap.dark ? pal.dark : pal.light;
+    const grads = getRainbowGradients(s.rainbowVibrancy, s.rainbowStrength, pal.dark, pal.light);
+    const previewHeadGrad = snap.dark ? grads.darkHeading : grads.lightHeading;
+    const previewProseGrad = snap.dark ? grads.darkProse : grads.lightProse;
+    const showRainbowHead = s.enabled && s.rainbowMode !== 'off';
+    const showRainbowBody = s.enabled && (s.rainbowMode === 'flow' || s.rainbowMode === 'static');
     const secCls = s.enabled ? 'op-section' : 'op-section dimmed';
     const cssDirty = cssDraft !== s.userCss;
 
     const patch = (key, val) => runtime.patch({ [key]: val });
+
+    const presetCards = [
+      ['daylightCrystal', t('preset.daylightCrystal'), t('preset.daylightCrystalDesc'), 'linear-gradient(90deg, #2563EB, #5CC6FC, #9B72CB)'],
+      ['codexSilk',       t('preset.codexSilk'),       t('preset.codexSilkDesc'),       'linear-gradient(90deg, #EACD61, #69C3FF, #3CEC85, #B78AFF)'],
+      ['obsidianNeon',    t('preset.obsidianNeon'),    t('preset.obsidianNeonDesc'),    'linear-gradient(90deg, #38BDF8, #818CF8, #EC4899, #F59E0B)'],
+      ['warmAlabaster',   t('preset.warmAlabaster'),   t('preset.warmAlabasterDesc'),   'linear-gradient(90deg, #D97757, #E5A93B, #C25934)'],
+      ['performanceEco',  t('preset.performanceEco'),  t('preset.performanceEcoDesc'),  'linear-gradient(90deg, #64748B, #3B82F6, #10B981)'],
+    ];
 
     return h(
       'div',
@@ -129,11 +165,7 @@ function createSettingsSection(ctx, runtime) {
         {
           className: 'op-preview-card',
           style: s.enabled && s.palette !== 'host'
-            ? {
-                background: activePal.layer1,
-                color: activePal.fg,
-                borderColor: activePal.border2,
-              }
+            ? { background: activePal.layer1, color: activePal.fg, borderColor: activePal.border2 }
             : undefined,
         },
         h(
@@ -147,8 +179,41 @@ function createSettingsSection(ctx, runtime) {
             snap.wallpaperActive ? h('span', { className: 'op-preview-chip' }, t('preview.chipWallpaper')) : null
           )
         ),
-        h('div', { style: { fontSize: '15px', fontWeight: 700, marginBottom: '4px', color: s.enabled && s.palette !== 'host' ? activePal.primary : undefined } }, t('preview.heading')),
-        h('div', { style: { fontSize: '12.5px', lineHeight: 1.55, opacity: 0.85 } }, t('preview.body'))
+        h(
+          'div',
+          {
+            style: showRainbowHead
+              ? {
+                  fontSize: '15px',
+                  fontWeight: 700,
+                  marginBottom: '5px',
+                  backgroundImage: previewHeadGrad,
+                  backgroundSize: s.rainbowMode === 'flow' || s.rainbowMode === 'headings' ? '200% 100%' : '100% 100%',
+                  backgroundClip: 'text',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                }
+              : { fontSize: '15px', fontWeight: 700, marginBottom: '5px', color: s.enabled && s.palette !== 'host' ? activePal.primary : undefined },
+          },
+          t('preview.heading')
+        ),
+        h(
+          'div',
+          {
+            style: showRainbowBody
+              ? {
+                  fontSize: '12.5px',
+                  lineHeight: 1.55,
+                  backgroundImage: previewProseGrad,
+                  backgroundSize: s.rainbowMode === 'flow' ? '200% 100%' : '100% 100%',
+                  backgroundClip: 'text',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                }
+              : { fontSize: '12.5px', lineHeight: 1.55, opacity: 0.86 },
+          },
+          t('preview.body')
+        )
       ),
 
       // Master Enable + Quick Presets
@@ -161,16 +226,11 @@ function createSettingsSection(ctx, runtime) {
           checked: s.enabled,
           onChange: (v) => patch('enabled', v),
         }),
-        h('div', { style: { fontSize: '12px', fontWeight: 600, marginTop: '4px', opacity: 0.85 } }, t('preset.title')),
+        h('div', { style: { fontSize: '12px', fontWeight: 600, marginTop: '4px', opacity: 0.86 } }, t('preset.title')),
         h(
           'div',
           { className: 'op-preset-grid' },
-          ...[
-            ['daylightCrystal', t('preset.daylightCrystal'), t('preset.daylightCrystalDesc')],
-            ['obsidianNeon', t('preset.obsidianNeon'), t('preset.obsidianNeonDesc')],
-            ['warmAlabaster', t('preset.warmAlabaster'), t('preset.warmAlabasterDesc')],
-            ['performanceEco', t('preset.performanceEco'), t('preset.performanceEcoDesc')],
-          ].map(([key, title, desc]) =>
+          ...presetCards.map(([key, title, desc, swatch]) =>
             h(
               'button',
               {
@@ -180,6 +240,7 @@ function createSettingsSection(ctx, runtime) {
                 'data-active': String(matchesPreset(s, PRESETS[key])),
                 onClick: () => runtime.patch(PRESETS[key]),
               },
+              h('span', { className: 'op-preset-swatch', style: { background: swatch } }),
               h('span', { className: 'op-preset-name' }, title),
               h('span', { className: 'op-preset-desc' }, desc)
             )
@@ -187,7 +248,7 @@ function createSettingsSection(ctx, runtime) {
         )
       ),
 
-      // Section 1: Theme & Color System
+      // Section 1: Theme Colors & Safe Frosted Glass
       h(
         'div',
         { className: secCls },
@@ -200,6 +261,9 @@ function createSettingsSection(ctx, runtime) {
           options: [
             { value: 'obsidian', label: t('opt.palette.obsidian') },
             { value: 'warm', label: t('opt.palette.warm') },
+            { value: 'codexDusk', label: t('opt.palette.codexDusk') },
+            { value: 'tokyoNight', label: t('opt.palette.tokyoNight') },
+            { value: 'catppuccinMocha', label: t('opt.palette.catppuccinMocha') },
             { value: 'host', label: t('opt.palette.host') },
           ],
           onChange: (v) => patch('palette', v),
@@ -258,10 +322,58 @@ function createSettingsSection(ctx, runtime) {
             { value: 'off', label: t('opt.off') },
           ],
           onChange: (v) => patch('wallpaperCompat', v),
-        })
+        }),
+        h(ToggleRow, { label: t('field.frostedGlass'), desc: t('field.frostedGlassDesc'), checked: s.frostedGlass, onChange: (v) => patch('frostedGlass', v) }),
+        s.frostedGlass
+          ? [
+              h(SliderRow, { key: 'gb', label: t('field.glassBlur'), desc: t('field.glassBlurDesc'), value: s.glassBlur, min: 4, max: 40, step: 1, unit: 'px', onChange: (v) => patch('glassBlur', v) }),
+              h(SliderRow, { key: 'go', label: t('field.glassOpacity'), desc: t('field.glassOpacityDesc'), value: s.glassOpacity, min: 40, max: 96, step: 2, unit: '%', onChange: (v) => patch('glassOpacity', v) }),
+            ]
+          : null
       ),
 
-      // Section 2: Optical Rendering, Composer & Motion
+      // Section 2: Native Widgets & Pixel Companions
+      h(
+        'div',
+        { className: secCls },
+        h('h3', { className: 'op-section-title' }, t('section.widgets')),
+        h('p', { className: 'op-section-desc' }, t('section.widgetsDesc')),
+        h(ToggleRow, { label: t('field.telemetryVial'), desc: t('field.telemetryVialDesc'), checked: s.telemetryVial, onChange: (v) => patch('telemetryVial', v) }),
+        h(SegmentRow, {
+          label: t('field.effortSliderMode'),
+          desc: t('field.effortSliderModeDesc'),
+          value: s.effortSliderMode,
+          options: [
+            { value: 'menu', label: t('opt.effort.menu') },
+            { value: 'inline', label: t('opt.effort.inline') },
+            { value: 'off', label: t('opt.effort.off') },
+          ],
+          onChange: (v) => patch('effortSliderMode', v),
+        }),
+        h(ToggleRow, { label: t('field.periodicPicker'), desc: t('field.periodicPickerDesc'), checked: s.periodicPicker, onChange: (v) => patch('periodicPicker', v) }),
+        h(ToggleRow, { label: t('field.modelGlyphs'), desc: t('field.modelGlyphsDesc'), checked: s.modelGlyphs, onChange: (v) => patch('modelGlyphs', v) }),
+        h(SegmentRow, {
+          label: t('field.petStage'),
+          desc: t('field.petStageDesc'),
+          value: s.petStage,
+          options: [
+            { value: 'aboveComposer', label: t('opt.petStage.above') },
+            { value: 'off', label: t('opt.petStage.off') },
+          ],
+          onChange: (v) => patch('petStage', v),
+        }),
+        s.petStage !== 'off'
+          ? [
+              h(ToggleRow, { key: 'pc', label: t('field.petClaude'), desc: t('field.petClaudeDesc'), checked: s.petClaude, onChange: (v) => patch('petClaude', v) }),
+              h(ToggleRow, { key: 'pg', label: t('field.petGemini'), desc: t('field.petGeminiDesc'), checked: s.petGemini, onChange: (v) => patch('petGemini', v) }),
+              h(ToggleRow, { key: 'px', label: t('field.petCodex'), desc: t('field.petCodexDesc'), checked: s.petCodex, onChange: (v) => patch('petCodex', v) }),
+              h(ToggleRow, { key: 'pd', label: t('field.petDeepSeek'), desc: t('field.petDeepSeekDesc'), checked: s.petDeepSeek, onChange: (v) => patch('petDeepSeek', v) }),
+              h(ToggleRow, { key: 'pm', label: t('field.petMiniPile'), desc: t('field.petMiniPileDesc'), checked: s.petMiniPile, onChange: (v) => patch('petMiniPile', v) }),
+            ]
+          : null
+      ),
+
+      // Section 3: Optical Rendering, DSH Chrome & Streaming
       h(
         'div',
         { className: secCls },
@@ -284,10 +396,21 @@ function createSettingsSection(ctx, runtime) {
         h(ToggleRow, { label: t('field.composerRestyle'), desc: t('field.composerRestyleDesc'), checked: s.composerRestyle, onChange: (v) => patch('composerRestyle', v) }),
         h(ToggleRow, { label: t('field.composerRim'), desc: t('field.composerRimDesc'), checked: s.composerRim, onChange: (v) => patch('composerRim', v) }),
         h(ToggleRow, { label: t('field.spectralLiftoff'), desc: t('field.spectralLiftoffDesc'), checked: s.spectralLiftoff, onChange: (v) => patch('spectralLiftoff', v) }),
+        h(ToggleRow, { label: t('field.velvetStream'), desc: t('field.velvetStreamDesc'), checked: s.velvetStream, onChange: (v) => patch('velvetStream', v) }),
+        h(ToggleRow, { label: t('field.streamCursor'), desc: t('field.streamCursorDesc'), checked: s.streamCursor, onChange: (v) => patch('streamCursor', v) }),
         h(ToggleRow, { label: t('field.smoothCaret'), desc: t('field.smoothCaretDesc'), checked: s.smoothCaret, onChange: (v) => patch('smoothCaret', v) }),
         h(ToggleRow, { label: t('field.sidebarRestyle'), desc: t('field.sidebarRestyleDesc'), checked: s.sidebarRestyle, onChange: (v) => patch('sidebarRestyle', v) }),
         h(ToggleRow, { label: t('field.sidebarCompact'), desc: t('field.sidebarCompactDesc'), checked: s.sidebarCompact, onChange: (v) => patch('sidebarCompact', v) }),
-        h(ToggleRow, { label: t('field.codeFold'), desc: t('field.codeFoldDesc'), checked: s.codeFold, onChange: (v) => patch('codeFold', v) }),
+        h(ToggleRow, { label: t('field.codeGlow'), desc: t('field.codeGlowDesc'), checked: s.codeGlow, onChange: (v) => patch('codeGlow', v) }),
+        h(ToggleRow, { label: t('field.codeFold'), desc: t('field.codeFoldDesc'), checked: s.codeFold, onChange: (v) => patch('codeFold', v) })
+      ),
+
+      // Section 4: Optional OKLCH Rainbow Typography
+      h(
+        'div',
+        { className: secCls },
+        h('h3', { className: 'op-section-title' }, t('section.rainbow')),
+        h('p', { className: 'op-section-desc' }, t('section.rainbowDesc')),
         h(SegmentRow, {
           label: t('field.rainbowMode'),
           desc: t('field.rainbowModeDesc'),
@@ -299,35 +422,28 @@ function createSettingsSection(ctx, runtime) {
             { value: 'flow', label: t('opt.rainbow.flow') },
           ],
           onChange: (v) => patch('rainbowMode', v),
-        })
+        }),
+        s.rainbowMode !== 'off'
+          ? [
+              h(SegmentRow, {
+                key: 'rv',
+                label: t('field.rainbowVibrancy'),
+                desc: t('field.rainbowVibrancyDesc'),
+                value: s.rainbowVibrancy,
+                options: [
+                  { value: 'pastel', label: t('opt.vibrancy.pastel') },
+                  { value: 'balanced', label: t('opt.vibrancy.balanced') },
+                  { value: 'vivid', label: t('opt.vibrancy.vivid') },
+                ],
+                onChange: (v) => patch('rainbowVibrancy', v),
+              }),
+              h(SliderRow, { key: 'rs', label: t('field.rainbowStrength'), desc: t('field.rainbowStrengthDesc'), value: s.rainbowStrength, min: 20, max: 100, step: 5, unit: '%', onChange: (v) => patch('rainbowStrength', v) }),
+              h(ToggleRow, { key: 'tg', label: t('field.textGlow'), desc: t('field.textGlowDesc'), checked: s.textGlow, onChange: (v) => patch('textGlow', v) }),
+            ]
+          : null
       ),
 
-      // Section 3: Native Widgets & Pixel Companions
-      h(
-        'div',
-        { className: secCls },
-        h('h3', { className: 'op-section-title' }, t('section.widgets')),
-        h('p', { className: 'op-section-desc' }, t('section.widgetsDesc')),
-        h(ToggleRow, { label: t('field.telemetryVial'), desc: t('field.telemetryVialDesc'), checked: s.telemetryVial, onChange: (v) => patch('telemetryVial', v) }),
-        h(ToggleRow, { label: t('field.effortSlider'), desc: t('field.effortSliderDesc'), checked: s.effortSlider, onChange: (v) => patch('effortSlider', v) }),
-        h(ToggleRow, { label: t('field.periodicPicker'), desc: t('field.periodicPickerDesc'), checked: s.periodicPicker, onChange: (v) => patch('periodicPicker', v) }),
-        h(ToggleRow, { label: t('field.modelGlyphs'), desc: t('field.modelGlyphsDesc'), checked: s.modelGlyphs, onChange: (v) => patch('modelGlyphs', v) }),
-        h(SegmentRow, {
-          label: t('field.mascot'),
-          desc: t('field.mascotDesc'),
-          value: s.mascot,
-          options: [
-            { value: 'quad', label: t('opt.mascot.quad') },
-            { value: 'quad-minis', label: t('opt.mascot.quad-minis') },
-            { value: 'crab', label: t('opt.mascot.crab') },
-            { value: 'minis', label: t('opt.mascot.minis') },
-            { value: 'off', label: t('opt.mascot.off') },
-          ],
-          onChange: (v) => patch('mascot', v),
-        })
-      ),
-
-      // Section 4: Spring Physics, Typography & Performance
+      // Section 5: Spring Physics, Typography & Performance
       h(
         'div',
         { className: secCls },
@@ -409,23 +525,37 @@ function createSettingsSection(ctx, runtime) {
         h(ToggleRow, { label: t('field.codeLigatures'), desc: t('field.codeLigaturesDesc'), checked: s.codeLigatures, onChange: (v) => patch('codeLigatures', v) })
       ),
 
-      // Section 5: Custom User CSS
+      // Section 6: Custom CSS
       h(
         'div',
         { className: secCls },
         h('h3', { className: 'op-section-title' }, t('section.css')),
         h('p', { className: 'op-section-desc' }, t('section.cssDesc')),
         h('textarea', {
-          className: 'op-css-textarea',
-          placeholder: t('css.placeholder'),
+          className: 'op-textarea',
           value: cssDraft,
-          onChange: (e) => setCssDraft(e.target.value),
+          maxLength: 64 * 1024,
+          spellCheck: false,
+          placeholder: t('css.placeholder'),
+          'aria-label': t('section.css'),
+          onChange: (e) => setCssDraft(e.target.value.slice(0, 64 * 1024)),
+          onKeyDown: (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+              e.preventDefault();
+              patch('userCss', cssDraft);
+            }
+          },
         }),
         h(
           'div',
-          { style: { display: 'flex', gap: '8px', justifyContent: 'flex-end' } },
-          h('button', { type: 'button', className: 'op-s-btn', onClick: () => { setCssDraft(''); patch('userCss', ''); } }, t('actions.clearCss')),
-          h('button', { type: 'button', className: 'op-s-btn', disabled: !cssDirty, style: cssDirty ? { borderColor: 'var(--op-primary, #2563EB)', color: 'var(--op-primary, #2563EB)' } : { opacity: 0.5 }, onClick: () => patch('userCss', cssDraft) }, t('actions.applyCss'))
+          { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginTop: '4px' } },
+          h('span', { style: { fontSize: '11px', opacity: 0.68 } }, cssDirty ? t('css.unsaved') : `${cssDraft.length} / 65536`),
+          h(
+            'div',
+            { style: { display: 'flex', gap: '8px' } },
+            h('button', { type: 'button', className: 'op-s-btn', onClick: () => { setCssDraft(''); patch('userCss', ''); } }, t('actions.clearCss')),
+            h('button', { type: 'button', className: 'op-s-btn op-s-btn-primary', onClick: () => patch('userCss', cssDraft) }, t('actions.applyCss'))
+          )
         )
       ),
 

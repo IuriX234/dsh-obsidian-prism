@@ -1,9 +1,9 @@
 {
   "name": "dsh-obsidian-prism",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "license": "GPL-3.0-only",
   "type": "module",
-  "description": "Obsidian Prism (黑曜棱镜) for DeepSeek Harness (DSH) — 1:1 native optical UI & motion suite featuring Daylight Crystal & Warm Alabaster light themes, Obsidian/Warm dark themes, WebGL2 horizon aurora & crystal prism bar, 4-tier damped-spring physics, 24-node shallow-water context vial, 4 pixel companions, native starfield effort slider, and 2D periodic model picker.",
+  "description": "Obsidian Prism v2 for DeepSeek Harness (DSH) — uniting original Obsidian Prism (Daylight Crystal / Warm Alabaster light themes, Obsidian/Warm/Codex/Tokyo/Catppuccin dark palettes, Crystal Prism Bar, 4-tier springs, 2D periodic model picker) with deep DSH chrome polish (pure-color safe frosted glass, sidebar light-bars, Velvet Stream CSS highlights, 24-node physical context vial, Codex starfield effort slider, and 4 pixel companions).",
   "keywords": [
     "dsh",
     "deepseek-harness",
